@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C# y Revit API — Guía Completa de Integración</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-primary: #0d1117;
+      --bg-secondary: #161b22;
+      --bg-card: #1c2333;
+      --bg-card-alt: #21293a;
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --accent: #00d4ff;
+      --gold: #ffd700;
+      --green: #00ff88;
+      --red: #ff6b6b;
+      --purple: #bc8cff;
+      --orange: #ff9248;
+      --pink: #ff79c6;
+      --border: rgba(0,212,255,0.15);
+      --border-strong: rgba(0,212,255,0.35);
+      --glow: rgba(0,212,255,0.12);
+      --slide-transition: 450ms ease-out;
+    }
+    body { font-family:'Inter','Segoe UI',system-ui,sans-serif; background:var(--bg-primary); color:var(--text-primary); overflow:hidden; height:100vh; }
+    .progress-bar { position:fixed; top:0; left:0; height:3px; background:linear-gradient(90deg,var(--purple),var(--accent)); transition:width 0.4s; z-index:100; box-shadow:0 0 10px var(--purple); }
+    .slider { display:flex; height:100vh; transition:transform var(--slide-transition); }
+    .slide { min-width:100vw; height:100vh; padding:45px 75px; display:flex; flex-direction:column; justify-content:center; overflow-y:auto; -webkit-overflow-scrolling:touch; background-image:radial-gradient(circle,rgba(255,255,255,0.02) 1px,transparent 1px); background-size:24px 24px; position:relative; }
+    .nav-arrow { position:fixed; top:50%; transform:translateY(-50%); z-index:50; background:rgba(188,140,255,0.08); border:1px solid rgba(188,140,255,0.25); color:var(--purple); width:46px; height:46px; border-radius:50%; cursor:pointer; font-size:22px; backdrop-filter:blur(8px); transition:all .25s; display:flex; align-items:center; justify-content:center; }
+    .nav-arrow:hover { background:var(--purple); color:var(--bg-primary); box-shadow:0 0 20px rgba(188,140,255,0.3); }
+    .nav-prev { left:18px; } .nav-next { right:18px; }
+    .dots { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:5px; z-index:50; flex-wrap:wrap; justify-content:center; max-width:85vw; }
+    .dot { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,0.2); cursor:pointer; transition:all .3s; }
+    .dot.active { background:var(--purple); transform:scale(1.5); box-shadow:0 0 8px var(--purple); }
+    .page-number { position:fixed; bottom:20px; right:30px; font-size:12px; opacity:0.4; z-index:50; font-family:'JetBrains Mono',monospace; }
+    .sc { opacity:0; transform:translateY(18px); transition:all .5s ease-out; }
+    .slide.active .sc { opacity:1; transform:translateY(0); }
+    .slide.active .sc:nth-child(2){transition-delay:.08s} .slide.active .sc:nth-child(3){transition-delay:.14s} .slide.active .sc:nth-child(4){transition-delay:.2s} .slide.active .sc:nth-child(5){transition-delay:.26s} .slide.active .sc:nth-child(6){transition-delay:.32s}
+    .st { font-size:clamp(1.5rem,2.8vw,2.2rem); font-weight:800; margin-bottom:20px; line-height:1.2; }
+    .st .a { color:var(--accent); } .st .p { color:var(--purple); } .st .g { color:var(--green); } .st .gl { color:var(--gold); } .st .r { color:var(--red); } .st .o { color:var(--orange); }
+    .ss { font-size:clamp(.9rem,1.4vw,1.05rem); color:var(--text-secondary); line-height:1.7; margin-bottom:18px; max-width:920px; }
+    .ss strong { color:var(--text-primary); }
+    .badge { display:inline-block; padding:3px 12px; border:1px solid var(--purple); color:var(--purple); font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; border-radius:4px; margin-bottom:14px; font-family:'JetBrains Mono',monospace; background:rgba(188,140,255,0.06); }
+    .badge.cy { border-color:var(--accent); color:var(--accent); background:rgba(0,212,255,0.06); }
+    .badge.gn { border-color:var(--green); color:var(--green); background:rgba(0,255,136,0.06); }
+    .badge.gd { border-color:var(--gold); color:var(--gold); background:rgba(255,215,0,0.06); }
+    .badge.rd { border-color:var(--red); color:var(--red); background:rgba(255,107,107,0.06); }
+    .badge.og { border-color:var(--orange); color:var(--orange); background:rgba(255,146,72,0.06); }
+    .badge.pk { border-color:var(--pink); color:var(--pink); background:rgba(255,121,198,0.06); }
+    .card { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:18px 22px; margin-bottom:12px; box-shadow:0 0 18px rgba(0,0,0,0.2); }
+    .card.gl { box-shadow:0 0 22px var(--glow); border-color:var(--border-strong); }
+    .ch { font-weight:700; font-size:.95rem; margin-bottom:8px; color:var(--purple); }
+    .ch.cy { color:var(--accent); } .ch.gn { color:var(--green); } .ch.gd { color:var(--gold); } .ch.rd { color:var(--red); } .ch.og { color:var(--orange); } .ch.pk { color:var(--pink); }
+    .cb { font-size:.84rem; color:var(--text-secondary); line-height:1.65; }
+    .cb strong { color:var(--text-primary); }
+    .g2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .g3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+    pre.code { background:#0d1117; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:14px 18px; font-family:'JetBrains Mono',monospace; font-size:.74rem; line-height:1.6; overflow-x:auto; color:#c9d1d9; margin:8px 0; white-space:pre-wrap; word-wrap:break-word; tab-size:4; }
+    .kw{color:#ff7b72} .fn{color:#d2a8ff} .str{color:#a5d6ff} .cm{color:#6e7681;font-style:italic} .tp{color:#79c0ff} .num{color:#ffa657} .at{color:#ffa657}
+    table.tb { width:100%; border-collapse:collapse; font-size:.78rem; margin:8px 0; }
+    table.tb th { background:rgba(188,140,255,0.1); color:var(--purple); text-align:left; padding:9px 12px; font-weight:600; border-bottom:2px solid rgba(188,140,255,0.3); font-size:.74rem; letter-spacing:.5px; }
+    table.tb td { padding:8px 12px; border-bottom:1px solid rgba(255,255,255,0.05); color:var(--text-secondary); }
+    table.tb tr:hover td { background:rgba(188,140,255,0.03); }
+    table.tb code { font-family:'JetBrains Mono',monospace; font-size:.72rem; color:var(--accent); background:rgba(0,212,255,0.08); padding:1px 5px; border-radius:3px; }
+    .co { border-left:3px solid var(--accent); background:rgba(0,212,255,0.04); padding:12px 16px; border-radius:0 8px 8px 0; margin:8px 0; }
+    .co.w { border-color:var(--gold); background:rgba(255,215,0,0.04); }
+    .co.d { border-color:var(--red); background:rgba(255,107,107,0.04); }
+    .co.s { border-color:var(--green); background:rgba(0,255,136,0.04); }
+    .co-t { font-weight:700; font-size:.82rem; margin-bottom:5px; }
+    .co-b { font-size:.8rem; color:var(--text-secondary); line-height:1.6; }
+    .flow { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin:14px 0; }
+    .fs { background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:12px 18px; text-align:center; min-width:100px; }
+    .fs .fi { font-size:1.5rem; margin-bottom:4px; } .fs .fl { font-size:.75rem; font-weight:600; color:var(--text-primary); } .fs .fd { font-size:.68rem; color:var(--text-muted); margin-top:2px; }
+    .fa { color:var(--purple); font-size:1.3rem; font-weight:700; }
+    .tag { padding:3px 10px; border-radius:18px; font-size:.7rem; font-weight:600; letter-spacing:.5px; display:inline-block; }
+    .tag.cy { background:rgba(0,212,255,0.12); color:var(--accent); border:1px solid rgba(0,212,255,0.3); }
+    .tag.pr { background:rgba(188,140,255,0.12); color:var(--purple); border:1px solid rgba(188,140,255,0.3); }
+    .tag.gn { background:rgba(0,255,136,0.12); color:var(--green); border:1px solid rgba(0,255,136,0.3); }
+    .tag.gd { background:rgba(255,215,0,0.12); color:var(--gold); border:1px solid rgba(255,215,0,0.3); }
+    .tag.rd { background:rgba(255,107,107,0.12); color:var(--red); border:1px solid rgba(255,107,107,0.3); }
+    .tag.og { background:rgba(255,146,72,0.12); color:var(--orange); border:1px solid rgba(255,146,72,0.3); }
+    code:not(pre code) { font-family:'JetBrains Mono',monospace; font-size:.78rem; background:rgba(188,140,255,0.08); color:var(--purple); padding:2px 6px; border-radius:4px; }
+    ul.il { list-style:none; padding:0; } ul.il li { padding:5px 0 5px 20px; position:relative; font-size:.82rem; color:var(--text-secondary); line-height:1.6; } ul.il li::before { content:"▹"; color:var(--purple); position:absolute; left:0; font-weight:700; } ul.il li strong { color:var(--text-primary); }
+    .cg { border-left:3px solid var(--green); } .cr { border-left:3px solid var(--red); }
+    .portada { text-align:center; }
+    .pt { font-size:clamp(2rem,4.2vw,3.2rem); font-weight:900; line-height:1.15; margin-bottom:18px; background:linear-gradient(135deg,var(--purple),var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .ps { font-size:clamp(.95rem,1.6vw,1.2rem); color:var(--text-secondary); margin-bottom:28px; max-width:700px; margin-left:auto; margin-right:auto; line-height:1.6; }
+    .pl { width:80px; height:3px; background:linear-gradient(90deg,var(--purple),var(--accent)); margin:18px auto; border-radius:2px; }
+    .pm { font-size:.82rem; color:var(--text-muted); margin-top:10px; }
+    .xh { position:absolute; color:rgba(188,140,255,0.12); font-size:16px; font-family:'JetBrains Mono',monospace; pointer-events:none; }
+    .xh.tl{top:18px;left:22px} .xh.tr{top:18px;right:22px} .xh.bl{bottom:36px;left:22px} .xh.br{bottom:36px;right:22px}
+    .arch { background:var(--bg-card); border:1px solid var(--border-strong); border-radius:12px; padding:22px; text-align:center; box-shadow:0 0 28px rgba(0,0,0,0.3); }
+    .al { padding:10px 18px; border-radius:8px; margin:5px auto; max-width:550px; font-weight:600; font-size:.82rem; }
+    .al.c1 { background:rgba(188,140,255,0.12); border:1px solid var(--purple); color:var(--purple); }
+    .al.c2 { background:rgba(0,212,255,0.12); border:1px solid var(--accent); color:var(--accent); }
+    .ac { color:var(--text-muted); font-size:1.1rem; margin:3px 0; }
+    .ach { display:flex; justify-content:center; gap:12px; margin-top:8px; flex-wrap:wrap; }
+    .aci { padding:8px 16px; border-radius:8px; font-size:.78rem; font-weight:600; min-width:100px; }
+    .fs-btn { position:fixed; top:14px; right:22px; z-index:60; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); color:var(--text-muted); width:34px; height:34px; border-radius:6px; cursor:pointer; font-size:13px; display:flex; align-items:center; justify-content:center; transition:all .2s; }
+    .fs-btn:hover { background:rgba(188,140,255,0.1); color:var(--purple); border-color:var(--purple); }
+    @media(max-width:1024px){ .slide{padding:36px 44px;} .g2,.g3{grid-template-columns:1fr;} }
+    @media(max-width:768px){ .slide{padding:28px 22px;} .nav-arrow{width:34px;height:34px;font-size:15px;opacity:.8;} .nav-prev{left:6px;} .nav-next{right:6px;} .ach{flex-direction:column;align-items:center;} .flow{flex-direction:column;} .fa{transform:rotate(90deg);} .xh{display:none;} }
+  </style>
+</head>
+<body>
+<div class="progress-bar" id="progressBar"></div>
+<div class="slider" id="slider">
+
+<!-- ===== SLIDE 0: PORTADA ===== -->
+<div class="slide" id="s-0">
+  <div class="xh tl">+</div><div class="xh tr">+</div><div class="xh bl">+</div><div class="xh br">+</div>
+  <div class="portada sc">
+    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:22px;flex-wrap:wrap;">
+      <span class="tag pr">C#</span><span class="tag cy">Revit API</span><span class="tag gd">.NET Framework</span><span class="tag gn">.NET 8</span><span class="tag og">WPF</span><span class="tag rd">Transacciones</span>
+    </div>
+    <div class="pt">C# y Revit API<br>Guía Completa de Integración</div>
+    <div class="pl"></div>
+    <div class="ps">Interfaces, transacciones, ribbon, eventos, WPF, WinForms, LINQ, .NET Framework vs .NET 8, y todo lo que necesitas para dominar el desarrollo de addins profesionales</div>
+    <div class="pm">← → Flechas &nbsp;|&nbsp; F = Pantalla completa &nbsp;|&nbsp; Swipe en móvil</div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 1: FUNDAMENTO ===== -->
+<div class="slide" id="s-1">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge">FUNDAMENTO</span></div>
+  <div class="sc"><div class="st">C# como <span class="p">Lenguaje Nativo</span> de la Revit API</div></div>
+  <div class="sc"><div class="ss">La Revit API fue diseñada y construida sobre .NET, y <strong>C# es su lenguaje nativo</strong>. Los ensamblados (<code>RevitAPI.dll</code> y <code>RevitAPIUI.dll</code>) son bibliotecas .NET compiladas en C#. Cuando programas un addin en C#, trabajas en el mismo lenguaje y plataforma en que fue escrita la API.</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card gl"><div class="ch cy">📦 RevitAPI.dll</div><div class="cb">Namespace: <code>Autodesk.Revit.DB</code><br><br>Modelo de datos completo: <strong>Wall, Floor, FamilyInstance, Level, Grid</strong>, geometría (XYZ, Line, Curve, Solid, Face), parámetros, colectores, transacciones, unidades, materiales, vistas.</div></div>
+      <div class="card gl"><div class="ch gd">📦 RevitAPIUI.dll</div><div class="cb">Namespace: <code>Autodesk.Revit.UI</code><br><br>Interfaz de usuario: <strong>IExternalCommand, IExternalApplication, IExternalEventHandler</strong>, controles del ribbon, TaskDialog, Selection, ISelectionFilter.</div></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="g2" style="margin-top:8px;">
+      <div class="card"><div class="ch og">📦 Ensamblados Adicionales</div><div class="cb"><strong>RevitAPIIFC.dll</strong> — Exportación/importación IFC<br><strong>AdWindows.dll</strong> — Acceso a componentes internos de la UI (no oficial, pero muy usado)</div></div>
+      <div class="card"><div class="ch rd">⚠️ Configuración de Referencias</div><div class="cb"><strong>Copy Local = false</strong>: No copiar DLLs junto al addin (Revit ya los tiene en memoria).<br><strong>Specific Version = false</strong>: Mayor flexibilidad entre service packs.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 2: .NET FRAMEWORK VS .NET ===== -->
+<div class="slide" id="s-2">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge gd">PLATAFORMA</span></div>
+  <div class="sc"><div class="st"><span class="gl">.NET Framework</span> (≤2024) vs <span class="a">.NET 8</span> (≥2025)</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card">
+        <div class="ch gd">.NET Framework (Revit 2015–2024)</div>
+        <div class="cb">
+          <table class="tb" style="margin:0;">
+            <thead><tr><th>Revit</th><th>.NET Framework</th></tr></thead>
+            <tbody>
+              <tr><td>2015 – 2017</td><td>4.5</td></tr>
+              <tr><td>2018 – 2020</td><td>4.7</td></tr>
+              <tr><td>2021 – 2024</td><td>4.8</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:10px;">Template VS: <strong>"Class Library (.NET Framework)"</strong><br>Solo Windows, soporte maduro WPF/WinForms.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch cy">.NET 8 (Revit 2025+)</div>
+        <div class="cb">
+          <table class="tb" style="margin:0;">
+            <thead><tr><th>Revit</th><th>.NET</th></tr></thead>
+            <tbody>
+              <tr><td>2025</td><td>.NET 8</td></tr>
+              <tr><td>2026</td><td>.NET 8+</td></tr>
+            </tbody>
+          </table>
+          <div style="margin-top:10px;">Template VS: <strong>"Class Library"</strong> → <code>net8.0-windows</code><br>Mejor rendimiento, C# 12+, mejor GC. <strong>Addins de .NET Framework 4.8 no funcionan</strong> en 2025+.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="co w"><div class="co-b">El sufijo <code>-windows</code> en <code>net8.0-windows</code> es necesario para habilitar APIs de Windows como WPF y WinForms en .NET 8.</div></div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 3: CSPROJ ===== -->
+<div class="slide" id="s-3">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge gd">PLATAFORMA</span></div>
+  <div class="sc"><div class="st">Configuración del <span class="p">Proyecto</span> en Visual Studio</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch gd">.csproj — Revit ≤ 2024 (.NET Fw 4.8)</div><div class="cb">
+<pre class="code"><span class="cm">&lt;!-- Formato verbose clásico --&gt;</span>
+&lt;<span class="kw">PropertyGroup</span>&gt;
+  &lt;<span class="tp">TargetFramework</span>&gt;net48&lt;/<span class="tp">TargetFramework</span>&gt;
+  &lt;<span class="tp">OutputType</span>&gt;Library&lt;/<span class="tp">OutputType</span>&gt;
+&lt;/<span class="kw">PropertyGroup</span>&gt;
+&lt;<span class="kw">ItemGroup</span>&gt;
+  &lt;<span class="tp">Reference</span> Include=<span class="str">"RevitAPI"</span>&gt;
+    &lt;<span class="tp">HintPath</span>&gt;...\Revit 2024\RevitAPI.dll&lt;/<span class="tp">HintPath</span>&gt;
+    &lt;<span class="tp">Private</span>&gt;False&lt;/<span class="tp">Private</span>&gt;
+  &lt;/<span class="tp">Reference</span>&gt;
+&lt;/<span class="kw">ItemGroup</span>&gt;</pre>
+      </div></div>
+      <div class="card"><div class="ch cy">.csproj — Revit 2025+ (.NET 8)</div><div class="cb">
+<pre class="code"><span class="cm">&lt;!-- Formato SDK-style moderno --&gt;</span>
+&lt;<span class="kw">Project</span> Sdk=<span class="str">"Microsoft.NET.Sdk"</span>&gt;
+  &lt;<span class="kw">PropertyGroup</span>&gt;
+    &lt;<span class="tp">TargetFramework</span>&gt;net8.0-windows&lt;/<span class="tp">TargetFramework</span>&gt;
+    &lt;<span class="tp">UseWPF</span>&gt;true&lt;/<span class="tp">UseWPF</span>&gt;
+    &lt;<span class="tp">Nullable</span>&gt;enable&lt;/<span class="tp">Nullable</span>&gt;
+  &lt;/<span class="kw">PropertyGroup</span>&gt;
+&lt;/<span class="kw">Project</span>&gt;</pre>
+      </div></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="card"><div class="ch og">Multi-targeting (soportar ambas versiones)</div><div class="cb">
+<pre class="code">&lt;<span class="tp">TargetFrameworks</span>&gt;net48;net8.0-windows&lt;/<span class="tp">TargetFrameworks</span>&gt;
+
+<span class="cm">// En el código C#:</span>
+<span class="kw">#if</span> NET48
+    <span class="cm">// Código para .NET Framework 4.8 (Revit ≤ 2024)</span>
+<span class="kw">#elif</span> NET8_0_OR_GREATER
+    <span class="cm">// Código para .NET 8+ (Revit 2025+)</span>
+<span class="kw">#endif</span></pre>
+    </div></div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 4: INTERFACES OVERVIEW ===== -->
+<div class="slide" id="s-4">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge">INTERFACES</span></div>
+  <div class="sc"><div class="st">Puntos de Entrada al <span class="p">Mundo Revit</span></div></div>
+  <div class="sc"><div class="ss">Revit define interfaces que tu código implementa para ser reconocido y ejecutado. Cada una tiene un propósito y ciclo de vida diferente.</div></div>
+  <div class="sc">
+    <div class="g3">
+      <div class="card gl"><div class="ch">IExternalCommand</div><div class="cb">Acción puntual bajo demanda. Un "botón" que ejecuta código. Nueva instancia cada ejecución.</div></div>
+      <div class="card gl"><div class="ch gd">IExternalApplication</div><div class="cb">Se carga al arrancar Revit. Crea ribbon, paneles y botones. Persiste toda la sesión.</div></div>
+      <div class="card gl"><div class="ch og">IExternalDBApplication</div><div class="cb">Como IExternalApplication pero sin UI. Para batch processing y Design Automation (cloud).</div></div>
+      <div class="card gl"><div class="ch cy">IExternalEventHandler</div><div class="cb">Ejecuta código en el hilo principal de Revit desde hilos externos (WPF, APIs web, async).</div></div>
+      <div class="card gl"><div class="ch gn">IUpdater (DMU)</div><div class="cb">Reacciona automáticamente a cambios en el modelo. Como un "trigger" de base de datos.</div></div>
+      <div class="card gl"><div class="ch pk">Otros</div><div class="cb"><strong>IExternalCommandAvailability</strong> — Estado de botones<br><strong>ISelectionFilter</strong> — Filtrar selección<br><strong>IFailuresPreprocessor</strong> — Manejar errores</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 5: IExternalCommand ===== -->
+<div class="slide" id="s-5">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge">IEXTERNALCOMMAND</span></div>
+  <div class="sc"><div class="st">IExternalCommand: <span class="a">Ejecución Bajo Demanda</span></div></div>
+  <div class="sc">
+<pre class="code">[<span class="at">Transaction</span>(<span class="tp">TransactionMode</span>.Manual)]
+[<span class="at">Regeneration</span>(<span class="tp">RegenerationOption</span>.Manual)]
+<span class="kw">public class</span> <span class="fn">MiComando</span> : <span class="tp">IExternalCommand</span>
+{
+    <span class="kw">public</span> <span class="tp">Result</span> <span class="fn">Execute</span>(
+        <span class="tp">ExternalCommandData</span> commandData,   <span class="cm">// Acceso a la aplicación</span>
+        <span class="kw">ref string</span> message,                <span class="cm">// Mensaje de error</span>
+        <span class="tp">ElementSet</span> elements)               <span class="cm">// Elementos a resaltar</span>
+    {
+        <span class="tp">UIApplication</span> uiapp = commandData.Application;
+        <span class="tp">UIDocument</span> uidoc = uiapp.ActiveUIDocument;
+        <span class="tp">Document</span> doc = uidoc.Document;
+
+        <span class="cm">// Tu lógica aquí...</span>
+        <span class="kw">return</span> <span class="tp">Result</span>.Succeeded;
+    }
+}</pre>
+  </div>
+  <div class="sc">
+    <div class="g3">
+      <div class="card"><div class="ch gn">Result.Succeeded</div><div class="cb">Comando OK. Los cambios se mantienen.</div></div>
+      <div class="card"><div class="ch rd">Result.Failed</div><div class="cb">Falló. Rollback automático + mensaje de error.</div></div>
+      <div class="card"><div class="ch gd">Result.Cancelled</div><div class="cb">Usuario canceló. Rollback sin error visible.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 6: ExternalCommandData ===== -->
+<div class="slide" id="s-6">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge">IEXTERNALCOMMAND</span></div>
+  <div class="sc"><div class="st">ExternalCommandData: <span class="p">El Objeto de Acceso</span></div></div>
+  <div class="sc">
+    <div class="arch">
+      <div class="al c1">commandData : ExternalCommandData</div>
+      <div class="ac">▼</div>
+      <div class="al c2">.Application → UIApplication</div>
+      <div class="ac">▼</div>
+      <div class="ach">
+        <div class="aci" style="background:rgba(0,255,136,0.1);border:1px solid var(--green);color:var(--green);">.ActiveUIDocument<br><small>→ UIDocument</small></div>
+        <div class="aci" style="background:rgba(255,215,0,0.1);border:1px solid var(--gold);color:var(--gold);">.MainWindowHandle<br><small>→ IntPtr (para WPF owner)</small></div>
+      </div>
+      <div class="ac">▼</div>
+      <div class="aci" style="background:rgba(0,212,255,0.1);border:1px solid var(--accent);color:var(--accent);margin:0 auto;">.Document → Document (el modelo .rvt)</div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="g2" style="margin-top:10px;">
+      <div class="card"><div class="ch gd">[Transaction] — Obligatorio</div><div class="cb"><code>TransactionMode.Manual</code> — Tú controlas Start/Commit/RollBack. <strong>Recomendado.</strong><br><code>TransactionMode.ReadOnly</code> — Solo lectura, excepción si modificas.</div></div>
+      <div class="card"><div class="ch og">[Regeneration]</div><div class="cb"><code>RegenerationOption.Manual</code> — Tú decides cuándo regenerar con <code>doc.Regenerate()</code>. Mejor rendimiento y control.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 7: IExternalApplication ===== -->
+<div class="slide" id="s-7">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge gd">IEXTERNALAPPLICATION</span></div>
+  <div class="sc"><div class="st">IExternalApplication: <span class="gl">Carga al Arrancar</span> Revit</div></div>
+  <div class="sc">
+<pre class="code"><span class="kw">public class</span> <span class="fn">MiApp</span> : <span class="tp">IExternalApplication</span>
+{
+    <span class="kw">public</span> <span class="tp">Result</span> <span class="fn">OnStartup</span>(<span class="tp">UIControlledApplication</span> application)
+    {
+        <span class="cm">// Se ejecuta al arrancar Revit</span>
+        <span class="cm">// NO hay acceso a Document (puede no estar abierto)</span>
+
+        application.<span class="fn">CreateRibbonTab</span>(<span class="str">"Mi Plugin"</span>);
+        <span class="tp">RibbonPanel</span> panel = application.<span class="fn">CreateRibbonPanel</span>(<span class="str">"Mi Plugin"</span>, <span class="str">"Herramientas"</span>);
+
+        <span class="kw">string</span> path = <span class="tp">Assembly</span>.<span class="fn">GetExecutingAssembly</span>().Location;
+        <span class="tp">PushButtonData</span> btn = <span class="kw">new</span> <span class="tp">PushButtonData</span>(
+            <span class="str">"btnCrear"</span>, <span class="str">"Crear\nMuro"</span>, path, <span class="str">"Namespace.MiComando"</span>);
+        panel.<span class="fn">AddItem</span>(btn);
+
+        <span class="cm">// Suscribirse a eventos</span>
+        application.ControlledApplication.DocumentOpened += <span class="fn">OnDocOpened</span>;
+
+        <span class="kw">return</span> <span class="tp">Result</span>.Succeeded;
+    }
+
+    <span class="kw">public</span> <span class="tp">Result</span> <span class="fn">OnShutdown</span>(<span class="tp">UIControlledApplication</span> app)
+    {
+        app.ControlledApplication.DocumentOpened -= <span class="fn">OnDocOpened</span>;
+        <span class="kw">return</span> <span class="tp">Result</span>.Succeeded;
+    }
+}</pre>
+  </div>
+  <div class="sc">
+    <div class="co w"><div class="co-b"><strong>UIControlledApplication</strong> (aquí) vs <strong>UIApplication</strong> (en IExternalCommand): UIControlledApplication es una versión <strong>restringida</strong> — puedes crear ribbon y eventos, pero <strong>NO acceder al Document</strong> ni ActiveUIDocument.</div></div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 8: IExternalDBApplication ===== -->
+<div class="slide" id="s-8">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge og">IEXTERNALDBAPLICATION</span></div>
+  <div class="sc"><div class="st">IExternalDBApplication: <span class="o">Sin UI</span>, Solo Base de Datos</div></div>
+  <div class="sc"><div class="ss">Similar a IExternalApplication pero opera <strong>sin acceso a la interfaz</strong>. Recibe <code>ControlledApplication</code> (sin UI). Ideal para procesamiento por lotes, validaciones automáticas, y <strong>Design Automation en la nube (APS/Forge)</strong>.</div></div>
+  <div class="sc">
+<pre class="code"><span class="kw">public class</span> <span class="fn">MiDBApp</span> : <span class="tp">IExternalDBApplication</span>
+{
+    <span class="kw">public</span> <span class="tp">ExternalDBApplicationResult</span> <span class="fn">OnStartup</span>(<span class="tp">ControlledApplication</span> app)
+    {
+        <span class="cm">// ControlledApplication (sin UI) — NO puede crear ribbon</span>
+        app.DocumentOpened += <span class="fn">OnDocOpened</span>;
+        <span class="kw">return</span> <span class="tp">ExternalDBApplicationResult</span>.Succeeded;
+    }
+
+    <span class="kw">public</span> <span class="tp">ExternalDBApplicationResult</span> <span class="fn">OnShutdown</span>(<span class="tp">ControlledApplication</span> app)
+    {
+        <span class="kw">return</span> <span class="tp">ExternalDBApplicationResult</span>.Succeeded;
+    }
+}</pre>
+  </div>
+</div>
+
+<!-- ===== SLIDE 9: IExternalEventHandler ===== -->
+<div class="slide" id="s-9">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge cy">IEXTERNALEVENTHANDLER</span></div>
+  <div class="sc"><div class="st">IExternalEventHandler: <span class="a">Puente entre Hilos</span></div></div>
+  <div class="sc"><div class="ss">Revit es <strong>single-threaded</strong> para operaciones del modelo. No puedes llamar la API desde un hilo WPF o web. <code>IExternalEventHandler</code> encola operaciones que Revit ejecuta en su hilo principal cuando está listo.</div></div>
+  <div class="sc">
+    <div class="flow">
+      <div class="fs" style="border-color:var(--orange);"><div class="fi">🖼️</div><div class="fl">Ventana WPF</div><div class="fd">Hilo de UI</div></div>
+      <div class="fa">→ .Raise()</div>
+      <div class="fs" style="border-color:var(--gold);"><div class="fi">📋</div><div class="fl">ExternalEvent</div><div class="fd">Cola de espera</div></div>
+      <div class="fa">→ Execute()</div>
+      <div class="fs" style="border-color:var(--accent);"><div class="fi">⚙️</div><div class="fl">Hilo de Revit</div><div class="fd">API segura</div></div>
+    </div>
+  </div>
+  <div class="sc">
+<pre class="code"><span class="kw">public class</span> <span class="fn">MiHandler</span> : <span class="tp">IExternalEventHandler</span>
+{
+    <span class="kw">public string</span> WallTypeName { <span class="kw">get</span>; <span class="kw">set</span>; } <span class="cm">// Datos desde WPF</span>
+
+    <span class="kw">public void</span> <span class="fn">Execute</span>(<span class="tp">UIApplication</span> app) <span class="cm">// Hilo principal de Revit</span>
+    {
+        <span class="tp">Document</span> doc = app.ActiveUIDocument.Document;
+        <span class="kw">using</span> (<span class="tp">Transaction</span> tx = <span class="kw">new</span> <span class="tp">Transaction</span>(doc, <span class="str">"Crear"</span>))
+        {
+            tx.<span class="fn">Start</span>();
+            <span class="tp">Wall</span>.<span class="fn">Create</span>(doc, line, levelId, <span class="kw">false</span>);
+            tx.<span class="fn">Commit</span>();
+        }
+    }
+    <span class="kw">public string</span> <span class="fn">GetName</span>() => <span class="str">"Mi Handler"</span>;
+}
+
+<span class="cm">// En OnStartup:</span>
+Handler = <span class="kw">new</span> <span class="fn">MiHandler</span>();
+ExternalEvent = <span class="tp">ExternalEvent</span>.<span class="fn">Create</span>(Handler);
+
+<span class="cm">// Desde WPF:</span>
+MiApp.Handler.WallTypeName = txtType.Text;
+MiApp.ExternalEvent.<span class="fn">Raise</span>(); <span class="cm">// Revit lo ejecutará en su idle</span></pre>
+  </div>
+</div>
+
+<!-- ===== SLIDE 10: IUpdater ===== -->
+<div class="slide" id="s-10">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge gn">IUPDATER (DMU)</span></div>
+  <div class="sc"><div class="st">IUpdater: <span class="g">Triggers Automáticos</span> del Modelo</div></div>
+  <div class="sc"><div class="ss">Reacciona automáticamente cuando se crean, modifican o eliminan elementos que cumplen ciertos criterios. Como un trigger de base de datos.</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch gn">Tipos de Cambios Monitoreables</div><div class="cb">
+        <ul class="il">
+          <li><code>Element.GetChangeTypeGeometry()</code> — Cambios geométricos</li>
+          <li><code>Element.GetChangeTypeParameter(id)</code> — Cambio en parámetro</li>
+          <li><code>Element.GetChangeTypeElementAddition()</code> — Elementos nuevos</li>
+          <li><code>Element.GetChangeTypeElementDeletion()</code> — Eliminados</li>
+          <li><code>Element.GetChangeTypeAny()</code> — Cualquier cambio</li>
+        </ul>
+      </div></div>
+      <div class="card"><div class="ch">Registro</div><div class="cb">
+<pre class="code" style="margin:0;font-size:.7rem;"><span class="cm">// En OnStartup:</span>
+<span class="tp">UpdaterRegistry</span>.<span class="fn">RegisterUpdater</span>(
+    <span class="kw">new</span> <span class="fn">MiUpdater</span>(app.ActiveAddInId));
+<span class="tp">UpdaterRegistry</span>.<span class="fn">AddTrigger</span>(
+    updaterId,
+    <span class="kw">new</span> <span class="fn">ElementClassFilter</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>)),
+    <span class="tp">Element</span>.<span class="fn">GetChangeTypeGeometry</span>());</pre>
+      <div style="margin-top:6px;">El método <code>Execute(UpdaterData data)</code> se ejecuta <strong>automáticamente</strong> — ya estás dentro de la transacción de Revit.</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 11: Otras interfaces ===== -->
+<div class="slide" id="s-11">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge pk">INTERFACES ADICIONALES</span></div>
+  <div class="sc"><div class="st">ISelectionFilter, ICommandAvailability, <span class="p">IFailuresPreprocessor</span></div></div>
+  <div class="sc">
+    <div class="g3">
+      <div class="card"><div class="ch pk">ISelectionFilter</div><div class="cb">Filtra qué puede seleccionar el usuario con <code>PickObject()</code>.<br>
+<pre class="code" style="font-size:.68rem;margin-top:6px;"><span class="kw">public bool</span> <span class="fn">AllowElement</span>(<span class="tp">Element</span> e)
+{
+    <span class="kw">return</span> e <span class="kw">is</span> <span class="tp">Wall</span>; <span class="cm">// Solo muros</span>
+}</pre>
+      </div></div>
+      <div class="card"><div class="ch cy">IExternalCommandAvailability</div><div class="cb">Controla cuándo un botón del ribbon está habilitado/deshabilitado. Revit lo llama frecuentemente.<br>
+<pre class="code" style="font-size:.68rem;margin-top:6px;"><span class="kw">public bool</span> <span class="fn">IsCommandAvailable</span>(...)
+{
+    <span class="kw">return</span> activeView <span class="kw">is</span> <span class="tp">ViewPlan</span>;
+}</pre>
+      </div></div>
+      <div class="card"><div class="ch rd">IFailuresPreprocessor</div><div class="cb">Intercepta errores/advertencias durante <code>Commit()</code> antes de mostrarse al usuario.<br>
+<pre class="code" style="font-size:.68rem;margin-top:6px;"><span class="cm">// Ignorar advertencia de overlap</span>
+failuresAccessor.<span class="fn">DeleteWarning</span>(failure);
+<span class="kw">return</span> FailureProcessingResult.Continue;</pre>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 12: Archivo .addin ===== -->
+<div class="slide" id="s-12">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge gd">REGISTRO</span></div>
+  <div class="sc"><div class="st">El Archivo <span class="gl">.addin</span>: Registro de Plugins</div></div>
+  <div class="sc"><div class="ss">XML que le dice a Revit qué cargar. Ubicación: <code>%AppData%\Autodesk\Revit\Addins\20XX\</code> (por usuario) o <code>C:\ProgramData\...</code> (todos los usuarios).</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch">Type="Command" → External Tools</div><div class="cb">
+<pre class="code" style="font-size:.7rem;">&lt;<span class="kw">AddIn</span> Type=<span class="str">"Command"</span>&gt;
+  &lt;<span class="tp">Name</span>&gt;Mi Comando&lt;/<span class="tp">Name</span>&gt;
+  &lt;<span class="tp">Assembly</span>&gt;ruta\MiPlugin.dll&lt;/<span class="tp">Assembly</span>&gt;
+  &lt;<span class="tp">FullClassName</span>&gt;NS.MiComando&lt;/<span class="tp">FullClassName</span>&gt;
+  &lt;<span class="tp">AddInId</span>&gt;GUID&lt;/<span class="tp">AddInId</span>&gt;
+  &lt;<span class="tp">VendorId</span>&gt;Empresa&lt;/<span class="tp">VendorId</span>&gt;
+&lt;/<span class="kw">AddIn</span>&gt;</pre>
+        <div style="margin-top:4px;font-size:.78rem;">Aparece en <strong>Add-Ins → External Tools</strong> y en el Add-In Manager.</div>
+      </div></div>
+      <div class="card"><div class="ch gd">Type="Application" → Ribbon Custom</div><div class="cb">
+<pre class="code" style="font-size:.7rem;">&lt;<span class="kw">AddIn</span> Type=<span class="str">"Application"</span>&gt;
+  &lt;<span class="tp">Name</span>&gt;Mi App&lt;/<span class="tp">Name</span>&gt;
+  &lt;<span class="tp">Assembly</span>&gt;ruta\MiPlugin.dll&lt;/<span class="tp">Assembly</span>&gt;
+  &lt;<span class="tp">FullClassName</span>&gt;NS.MiApp&lt;/<span class="tp">FullClassName</span>&gt;
+  &lt;<span class="tp">AddInId</span>&gt;GUID&lt;/<span class="tp">AddInId</span>&gt;
+  &lt;<span class="tp">VendorId</span>&gt;Empresa&lt;/<span class="tp">VendorId</span>&gt;
+&lt;/<span class="kw">AddIn</span>&gt;</pre>
+        <div style="margin-top:4px;font-size:.78rem;">Se carga al arrancar. Crea pestañas/paneles/botones propios. <code>Type="DBApplication"</code> para IExternalDBApplication.</div>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 13: Formas de Ejecución ===== -->
+<div class="slide" id="s-13">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge og">EJECUCIÓN</span></div>
+  <div class="sc"><div class="st">Formas de <span class="o">Ejecutar</span> un Addin</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch">1. Add-In Manager</div><div class="cb"><code>Type="Command"</code> en .addin → aparece en <strong>Manage → Add-Ins</strong>. Permite cargar, recargar y ejecutar <strong>sin reiniciar Revit</strong>. Ideal para desarrollo.</div></div>
+      <div class="card"><div class="ch gd">2. Botón del Ribbon</div><div class="cb"><code>Type="Application"</code> que crea <code>RibbonPanel</code> + <code>PushButton</code> apuntando a un <code>IExternalCommand</code>. <strong>La forma más profesional.</strong></div></div>
+      <div class="card"><div class="ch og">3. Macro Manager</div><div class="cb">Editor de macros integrado en Revit. Código C# compilado y ejecutado in-situ. Menos robusto para producción pero rápido para pruebas.</div></div>
+      <div class="card"><div class="ch cy">4. Design Automation (Cloud)</div><div class="cb">APS/Forge ejecuta addins en la nube con <code>IExternalDBApplication</code> (sin UI). Procesa .rvt en servidores de Autodesk sin interfaz gráfica.</div></div>
+    </div>
+  </div>
+  <div class="sc"><div class="co"><div class="co-b">También existe ejecución vía <strong>Journaling</strong> (Revit en línea de comandos leyendo journals que invocan addins registrados) para procesamiento automatizado.</div></div></div>
+</div>
+
+<!-- ===== SLIDE 14: Ribbon ===== -->
+<div class="slide" id="s-14">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge">RIBBON</span></div>
+  <div class="sc"><div class="st">Controles del <span class="p">Ribbon</span> de Revit</div></div>
+  <div class="sc">
+    <div class="arch" style="padding:16px;">
+      <div style="font-size:.82rem;font-weight:700;color:var(--purple);margin-bottom:8px;">Jerarquía del Ribbon</div>
+      <div class="al c1" style="max-width:400px;">Tab (Pestaña) — CreateRibbonTab()</div>
+      <div class="ac">▼</div>
+      <div class="al c2" style="max-width:380px;">Panel — CreateRibbonPanel()</div>
+      <div class="ac">▼</div>
+      <div class="ach" style="gap:8px;">
+        <div class="aci" style="background:rgba(0,255,136,0.08);border:1px solid var(--green);color:var(--green);font-size:.7rem;">PushButton</div>
+        <div class="aci" style="background:rgba(255,215,0,0.08);border:1px solid var(--gold);color:var(--gold);font-size:.7rem;">PulldownButton</div>
+        <div class="aci" style="background:rgba(255,146,72,0.08);border:1px solid var(--orange);color:var(--orange);font-size:.7rem;">SplitButton</div>
+        <div class="aci" style="background:rgba(188,140,255,0.08);border:1px solid var(--purple);color:var(--purple);font-size:.7rem;">ComboBox</div>
+        <div class="aci" style="background:rgba(0,212,255,0.08);border:1px solid var(--accent);color:var(--accent);font-size:.7rem;">TextBox</div>
+        <div class="aci" style="background:rgba(255,121,198,0.08);border:1px solid var(--pink);color:var(--pink);font-size:.7rem;">StackedItems</div>
+      </div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="g2" style="margin-top:10px;">
+      <div class="card"><div class="ch gn">PushButton</div><div class="cb">Botón simple → ejecuta un <code>IExternalCommand</code>. Iconos: 32×32 (Large) y 16×16 (Small). PNG con transparencia.</div></div>
+      <div class="card"><div class="ch gd">PulldownButton</div><div class="cb">Botón con menú desplegable. Contiene múltiples <code>PushButton</code> como sub-opciones.</div></div>
+      <div class="card"><div class="ch og">SplitButton</div><div class="cb">Botón principal (última acción usada) + desplegable. Memoria de última acción.</div></div>
+      <div class="card"><div class="ch cy">StackedItems</div><div class="cb"><code>panel.AddStackedItems(btn1, btn2, btn3)</code> — 2 o 3 botones pequeños apilados verticalmente.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 15: Transacciones ===== -->
+<div class="slide" id="s-15">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge rd">TRANSACCIONES</span></div>
+  <div class="sc"><div class="st">Transaction, SubTransaction, <span class="r">TransactionGroup</span></div></div>
+  <div class="sc">
+    <div class="g3">
+      <div class="card gl"><div class="ch">Transaction</div><div class="cb">La más común. Agrupa modificaciones en <strong>una entrada de Undo</strong>. Siempre usar con <code>using</code>.
+<pre class="code" style="font-size:.68rem;margin-top:6px;"><span class="kw">using</span> (<span class="tp">Transaction</span> tx = <span class="kw">new</span> <span class="tp">Transaction</span>(doc, <span class="str">"Op"</span>))
+{
+    tx.<span class="fn">Start</span>();
+    <span class="cm">// modificaciones...</span>
+    tx.<span class="fn">Commit</span>();
+} <span class="cm">// RollBack automático si no se hizo Commit</span></pre></div></div>
+      <div class="card gl"><div class="ch gd">SubTransaction</div><div class="cb">Dentro de una Transaction abierta. <strong>Rollback parcial</strong> sin afectar el resto.
+<pre class="code" style="font-size:.68rem;margin-top:6px;">tx.<span class="fn">Start</span>();
+<span class="kw">var</span> sub = <span class="kw">new</span> <span class="tp">SubTransaction</span>(doc);
+sub.<span class="fn">Start</span>();
+<span class="cm">// ops tentativas...</span>
+<span class="kw">if</span>(error) sub.<span class="fn">RollBack</span>();
+<span class="kw">else</span> sub.<span class="fn">Commit</span>();
+tx.<span class="fn">Commit</span>();</pre></div></div>
+      <div class="card gl"><div class="ch gn">TransactionGroup</div><div class="cb">Múltiples Transaction bajo <strong>un solo Undo</strong>. Permite commit intermedio para regenerar.
+<pre class="code" style="font-size:.68rem;margin-top:6px;">tg.<span class="fn">Start</span>();
+  t1.<span class="fn">Start</span>(); <span class="cm">/*...*/</span> t1.<span class="fn">Commit</span>();
+  <span class="cm">// modelo regenerado</span>
+  t2.<span class="fn">Start</span>(); <span class="cm">/*...*/</span> t2.<span class="fn">Commit</span>();
+tg.<span class="fn">Assimilate</span>(); <span class="cm">// Un solo Undo</span></pre></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 16: Fuera vs Dentro ===== -->
+<div class="slide" id="s-16">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge rd">TRANSACCIONES</span></div>
+  <div class="sc"><div class="st"><span class="g">Fuera</span> vs <span class="r">Dentro</span> de Transacción</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card cg"><div class="ch gn">✅ FUERA (Lectura)</div><div class="cb">
+        <ul class="il">
+          <li><code>FilteredElementCollector</code> y todos sus filtros</li>
+          <li><code>doc.GetElement(id)</code></li>
+          <li>Lectura de parámetros (<code>.AsDouble()</code>, <code>.AsString()</code>)</li>
+          <li>Geometría (<code>.get_Geometry()</code>, <code>.Location</code>)</li>
+          <li>Propiedades (<code>.Name</code>, <code>.WallType</code>)</li>
+          <li><code>BoundingBoxXYZ</code>, cálculos geométricos</li>
+          <li>Creación de <code>XYZ</code>, <code>Line</code>, <code>Plane</code> auxiliares</li>
+          <li>Todas las operaciones LINQ sobre colecciones</li>
+        </ul>
+      </div></div>
+      <div class="card cr"><div class="ch rd">❌ DENTRO (Escritura)</div><div class="cb">
+        <ul class="il">
+          <li>Crear: <code>Wall.Create()</code>, <code>Floor.Create()</code>, <code>NewFamilyInstance()</code></li>
+          <li>Modificar: <code>param.Set()</code>, <code>MoveElement()</code>, <code>RotateElement()</code></li>
+          <li>Eliminar: <code>doc.Delete(id)</code></li>
+          <li>Cambiar tipo: <code>element.ChangeTypeId()</code></li>
+          <li>Pintar: <code>doc.Paint()</code></li>
+          <li>Unir/cortar: <code>JoinGeometryUtils</code></li>
+          <li>Regenerar: <code>doc.Regenerate()</code></li>
+          <li>Crear vistas, dimensiones, anotaciones</li>
+        </ul>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 17: WPF ===== -->
+<div class="slide" id="s-17">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge og">INTERFACES DE USUARIO</span></div>
+  <div class="sc"><div class="st">WPF: <span class="o">Interfaces Modernas</span> para Addins</div></div>
+  <div class="sc"><div class="ss">WPF (Windows Presentation Foundation) es la tecnología recomendada. Usa <strong>XAML</strong> para definir la UI y <strong>Data Binding / MVVM</strong> para la lógica. Funciona tanto en .NET Framework como en .NET 8.</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch og">Componentes WPF</div><div class="cb">
+        <ul class="il">
+          <li><strong>XAML</strong> — Layout declarativo de la interfaz</li>
+          <li><strong>Code-Behind</strong> — Eventos y lógica de la ventana</li>
+          <li><strong>Data Binding</strong> — Vincular datos a controles directamente</li>
+          <li><strong>MVVM</strong> — Patrón Model-View-ViewModel</li>
+          <li><strong>Styles/Templates</strong> — Estilos reutilizables</li>
+          <li><strong>Resources</strong> — Diccionarios de recursos compartidos</li>
+        </ul>
+      </div></div>
+      <div class="card"><div class="ch cy">Integración con Revit</div><div class="cb">
+        <strong>Modal</strong> (<code>.ShowDialog()</code>): Bloquea Revit. Se usa dentro de <code>IExternalCommand</code>. Puedes modificar el modelo directamente al cerrar.<br><br>
+        <strong>Modeless</strong> (<code>.Show()</code>): No bloquea. Requiere <code>IExternalEventHandler</code> + <code>ExternalEvent.Raise()</code> para modificar el modelo.<br><br>
+        <strong>Owner</strong>: Siempre hacer <code>WindowInteropHelper.Owner = MainWindowHandle</code>.
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 18: WinForms + Dockable ===== -->
+<div class="slide" id="s-18">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge og">INTERFACES DE USUARIO</span></div>
+  <div class="sc"><div class="st">WinForms, Dockable Panes y <span class="p">TaskDialog</span></div></div>
+  <div class="sc">
+    <div class="g3">
+      <div class="card"><div class="ch gd">WinForms</div><div class="cb">Tecnología más antigua, más simple. <code>System.Windows.Forms</code>. Diseñador drag-and-drop. Sigue funcional para UIs simples. Menos flexible visualmente que WPF.</div></div>
+      <div class="card"><div class="ch cy">Dockable Pane</div><div class="cb">Paneles <strong>acoplables dentro de la ventana de Revit</strong> (como la paleta de propiedades). UserControl WPF + <code>IDockablePaneProvider</code>. Se registra en OnStartup con <code>RegisterDockablePane()</code>.</div></div>
+      <div class="card"><div class="ch">TaskDialog</div><div class="cb">Diálogos <strong>nativos de Revit</strong>. Integrados con el estilo visual. Soporta botones Yes/No/Cancel, CommandLinks personalizados, íconos de advertencia, y texto expandible.</div></div>
+    </div>
+  </div>
+  <div class="sc">
+    <table class="tb">
+      <thead><tr><th>Aspecto</th><th>WPF</th><th>WinForms</th></tr></thead>
+      <tbody>
+        <tr><td>Diseño</td><td>XAML declarativo, flexible</td><td>Drag-and-drop, limitado</td></tr>
+        <tr><td>Data Binding</td><td>Nativo, potente (MVVM)</td><td>Básico</td></tr>
+        <tr><td>Gráficos</td><td>Vectoriales, independiente de resolución</td><td>Raster, DPI fijo</td></tr>
+        <tr><td>Popularidad</td><td><strong>Estándar actual en addins</strong></td><td>Legacy, aún funcional</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== SLIDE 19: Eventos ===== -->
+<div class="slide" id="s-19">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge gn">EVENTOS</span></div>
+  <div class="sc"><div class="st">Eventos de Revit: <span class="g">Reaccionar al Entorno</span></div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch gn">Application Events</div><div class="cb">Vía <code>ControlledApplication</code>:<br>
+        <ul class="il">
+          <li><code>DocumentOpened</code> / <code>DocumentClosing</code></li>
+          <li><code>DocumentSaving</code> / <code>DocumentSavedAs</code></li>
+          <li><code>DocumentCreated</code> / <code>DocumentPrinting</code></li>
+          <li><code>FileExporting</code> / <code>FileImporting</code></li>
+          <li><code>FailuresProcessing</code></li>
+        </ul>
+      </div></div>
+      <div class="card"><div class="ch cy">UI Events</div><div class="cb">Vía <code>UIApplication</code>:<br>
+        <ul class="il">
+          <li><code>ViewActivated</code> / <code>ViewActivating</code></li>
+          <li><code>SelectionChanged</code></li>
+          <li><code>Idling</code> — Se dispara continuamente en idle</li>
+          <li><code>DialogBoxShowing</code></li>
+        </ul>
+      </div></div>
+    </div>
+  </div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch gd">Cancelar Operaciones (Pre-events)</div><div class="cb">Algunos eventos permiten <code>args.Cancel()</code> para detener la operación. Ej: cancelar guardado si el modelo no pasa validación.</div></div>
+      <div class="card"><div class="ch rd">⚠️ Limitación de Eventos</div><div class="cb">En handlers de eventos de aplicación <strong>NO puedes modificar el modelo directamente</strong>. Se necesita <code>IExternalEventHandler</code> para encolar la operación al hilo principal.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 20: LINQ ===== -->
+<div class="slide" id="s-20">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge cy">LINQ</span></div>
+  <div class="sc"><div class="st">LINQ con la <span class="a">Revit API</span>: Consultas Poderosas</div></div>
+  <div class="sc"><div class="ss"><code>FilteredElementCollector</code> implementa <code>IEnumerable&lt;Element&gt;</code> — puedes usar <strong>todos los operadores LINQ</strong>. Pero hay una distinción importante entre filtros rápidos (Revit) y lentos (LINQ/C#).</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card cg"><div class="ch gn">Filtros Rápidos (Motor de Revit)</div><div class="cb">
+<pre class="code" style="font-size:.7rem;"><span class="cm">// Ejecutados por el motor interno → MUY RÁPIDOS</span>
+<span class="kw">var</span> col = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+    .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>))
+    .<span class="fn">OfCategory</span>(BuiltInCategory.OST_Walls)
+    .<span class="fn">WhereElementIsNotElementType</span>()
+    .<span class="fn">WherePasses</span>(<span class="kw">new</span> <span class="fn">ElementLevelFilter</span>(lvlId));</pre>
+      </div></div>
+      <div class="card cr"><div class="ch gd">Filtros LINQ (Post-procesamiento C#)</div><div class="cb">
+<pre class="code" style="font-size:.7rem;"><span class="cm">// Ejecutados en C# → Flexibles pero más lentos</span>
+<span class="kw">var</span> walls = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+    .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>))  <span class="cm">// Rápido primero</span>
+    .Cast&lt;<span class="tp">Wall</span>&gt;()
+    .Where(w => w.WallType.Name.Contains(<span class="str">"Concreto"</span>))
+    .OrderBy(w => w.get_Parameter(...).AsDouble())
+    .ToList();</pre>
+      </div></div>
+    </div>
+  </div>
+  <div class="sc"><div class="co s"><div class="co-b"><strong>Mejor práctica:</strong> Aplicar primero filtros de Revit (<code>.OfClass</code>, <code>.OfCategory</code>, <code>.WherePasses</code>) para reducir el conjunto, y luego LINQ para refinamientos.</div></div></div>
+</div>
+
+<!-- ===== SLIDE 21: LINQ Ejemplos ===== -->
+<div class="slide" id="s-21">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge cy">LINQ</span></div>
+  <div class="sc"><div class="st">Ejemplos Prácticos de <span class="a">LINQ + Revit</span></div></div>
+  <div class="sc">
+<pre class="code"><span class="cm">// Niveles ordenados por elevación</span>
+<span class="kw">var</span> levels = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+    .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Level</span>)).Cast&lt;<span class="tp">Level</span>&gt;()
+    .<span class="fn">OrderBy</span>(l => l.Elevation).ToList();
+
+<span class="cm">// Agrupar muros por tipo</span>
+<span class="kw">var</span> byType = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+    .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>)).Cast&lt;<span class="tp">Wall</span>&gt;()
+    .<span class="fn">GroupBy</span>(w => w.WallType.Name)
+    .<span class="fn">Select</span>(g => <span class="kw">new</span> { Type = g.Key, Count = g.<span class="fn">Count</span>() });
+
+<span class="cm">// Muro más largo</span>
+<span class="tp">Wall</span> longest = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+    .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>)).Cast&lt;<span class="tp">Wall</span>&gt;()
+    .<span class="fn">OrderByDescending</span>(w => (w.Location <span class="kw">as</span> <span class="tp">LocationCurve</span>)?.Curve.Length ?? <span class="num">0</span>)
+    .<span class="fn">FirstOrDefault</span>();
+
+<span class="cm">// Rooms con área > 20 m²</span>
+<span class="kw">var</span> rooms = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+    .OfType&lt;<span class="tp">Room</span>&gt;()
+    .Where(r => r.Area > <span class="num">0</span> && r.Area * <span class="num">0.092903</span> > <span class="num">20</span>)
+    .ToList();
+
+<span class="cm">// ¿Existen muros estructurales?</span>
+<span class="kw">bool</span> has = <span class="kw">new</span> <span class="fn">FilteredElementCollector</span>(doc)
+    .<span class="fn">OfClass</span>(<span class="kw">typeof</span>(<span class="tp">Wall</span>)).Cast&lt;<span class="tp">Wall</span>&gt;()
+    .<span class="fn">Any</span>(w => w.StructuralUsage != StructuralWallUsage.NonBearing);</pre>
+  </div>
+</div>
+
+<!-- ===== SLIDE 22: Selection ===== -->
+<div class="slide" id="s-22">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge pk">SELECCIÓN</span></div>
+  <div class="sc"><div class="st">Selection: <span class="p">Interacción con el Usuario</span></div></div>
+  <div class="sc">
+<pre class="code"><span class="tp">Selection</span> sel = uidoc.Selection;
+
+<span class="cm">// Elementos actualmente seleccionados</span>
+<span class="tp">ICollection</span>&lt;<span class="tp">ElementId</span>&gt; ids = sel.<span class="fn">GetElementIds</span>();
+
+<span class="cm">// Pedir seleccionar un elemento</span>
+<span class="tp">Reference</span> r = sel.<span class="fn">PickObject</span>(<span class="tp">ObjectType</span>.Element, <span class="str">"Seleccione un elemento"</span>);
+
+<span class="cm">// Con filtro personalizado (ISelectionFilter)</span>
+<span class="tp">Reference</span> wallRef = sel.<span class="fn">PickObject</span>(
+    <span class="tp">ObjectType</span>.Element, <span class="kw">new</span> <span class="fn">WallSelectionFilter</span>(), <span class="str">"Seleccione un muro"</span>);
+
+<span class="cm">// Seleccionar múltiples</span>
+<span class="tp">IList</span>&lt;<span class="tp">Reference</span>&gt; refs = sel.<span class="fn">PickObjects</span>(<span class="tp">ObjectType</span>.Element);
+
+<span class="cm">// Seleccionar un punto en el modelo</span>
+<span class="tp">XYZ</span> point = sel.<span class="fn">PickPoint</span>(<span class="str">"Seleccione un punto"</span>);
+
+<span class="cm">// Seleccionar cara / arista</span>
+<span class="tp">Reference</span> face = sel.<span class="fn">PickObject</span>(<span class="tp">ObjectType</span>.Face);
+<span class="tp">Reference</span> edge = sel.<span class="fn">PickObject</span>(<span class="tp">ObjectType</span>.Edge);
+
+<span class="cm">// Selección por rectángulo</span>
+<span class="tp">IList</span>&lt;<span class="tp">Element</span>&gt; box = sel.<span class="fn">PickElementsByRectangle</span>(<span class="str">"Dibuje rectángulo"</span>);
+
+<span class="cm">// Establecer selección programáticamente</span>
+sel.<span class="fn">SetElementIds</span>(<span class="kw">new</span> <span class="tp">List</span>&lt;<span class="tp">ElementId</span>&gt; { wallId, floorId });</pre>
+  </div>
+</div>
+
+<!-- ===== SLIDE 23: Zero-Touch Dynamo ===== -->
+<div class="slide" id="s-23">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge gn">DYNAMO</span></div>
+  <div class="sc"><div class="st">Nodos Personalizados para Dynamo: <span class="g">Zero-Touch</span></div></div>
+  <div class="sc"><div class="ss">C# permite crear nodos para Dynamo sin usar la Dynamo API directamente. Dynamo importa automáticamente los <strong>métodos públicos estáticos</strong> de tu DLL como nodos.</div></div>
+  <div class="sc">
+<pre class="code"><span class="kw">using</span> Autodesk.DesignScript.Runtime;
+<span class="kw">using</span> RevitServices.Persistence;
+
+<span class="kw">public static class</span> <span class="fn">WallTools</span>
+{
+    <span class="cm">/// Cada método público estático = un nodo en Dynamo</span>
+    <span class="kw">public static double</span> <span class="fn">GetWallHeight</span>(Revit.Elements.<span class="tp">Wall</span> wall)
+    {
+        <span class="kw">var</span> rw = (<span class="tp">DB.Wall</span>)wall.InternalElement; <span class="cm">// Unwrap</span>
+        <span class="kw">return</span> rw.<span class="fn">get_Parameter</span>(BuiltInParameter.WALL_USER_HEIGHT_PARAM).<span class="fn">AsDouble</span>();
+    }
+
+    <span class="cm">/// MultiReturn = múltiples puertos de salida</span>
+    [<span class="at">MultiReturn</span>(<span class="kw">new</span>[] { <span class="str">"Type"</span>, <span class="str">"Height"</span>, <span class="str">"Length"</span> })]
+    <span class="kw">public static</span> <span class="tp">Dictionary</span>&lt;<span class="kw">string</span>, <span class="kw">object</span>&gt; <span class="fn">GetWallInfo</span>(Revit.Elements.<span class="tp">Wall</span> wall)
+    {
+        <span class="kw">var</span> rw = (<span class="tp">DB.Wall</span>)wall.InternalElement;
+        <span class="kw">return new</span> <span class="tp">Dictionary</span>&lt;<span class="kw">string</span>, <span class="kw">object</span>&gt;
+        {
+            { <span class="str">"Type"</span>, rw.WallType.Name },
+            { <span class="str">"Height"</span>, rw.get_Parameter(...).AsDouble() },
+            { <span class="str">"Length"</span>, (rw.Location <span class="kw">as</span> <span class="tp">LocationCurve</span>)?.Curve.Length ?? <span class="num">0</span> }
+        };
+    }
+}</pre>
+  </div>
+</div>
+
+<!-- ===== SLIDE 24: Depuración ===== -->
+<div class="slide" id="s-24">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge">DEPURACIÓN</span></div>
+  <div class="sc"><div class="st">Depuración y <span class="p">Herramientas</span> de Desarrollo</div></div>
+  <div class="sc">
+    <div class="g2">
+      <div class="card"><div class="ch">🐛 Attach to Process</div><div class="cb"><strong>1.</strong> Abre proyecto en Visual Studio<br><strong>2.</strong> Inicia Revit<br><strong>3.</strong> VS → Debug → Attach to Process → <code>Revit.exe</code><br><strong>4.</strong> Coloca breakpoints<br><strong>5.</strong> Ejecuta tu comando → VS se detiene en breakpoints<br><br>Inspección de variables, call stack, watch, y step-through completo.</div></div>
+      <div class="card"><div class="ch gd">🔍 RevitLookup</div><div class="cb">Addin <strong>open-source esencial</strong> para desarrollo. Inspecciona cualquier elemento de Revit: propiedades, parámetros, relaciones, geometría. Como las DevTools del navegador pero para objetos de Revit.</div></div>
+      <div class="card"><div class="ch og">📋 Add-In Manager</div><div class="cb">Permite cargar DLLs manualmente y ejecutar comandos <strong>sin reiniciar Revit</strong>. Útil para desarrollo iterativo rápido. Soporta recarga en caliente.</div></div>
+      <div class="card"><div class="ch cy">📝 Logging</div><div class="cb">Escribir logs a archivo para diagnóstico en producción. <code>File.AppendAllText(logPath, mensaje)</code>. También se puede usar <code>Debug.WriteLine()</code> para la ventana Output de VS.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SLIDE 25: Tabla Resumen Interfaces ===== -->
+<div class="slide" id="s-25">
+  <div class="xh tl">+</div><div class="xh br">+</div>
+  <div class="sc"><span class="badge">RESUMEN</span></div>
+  <div class="sc"><div class="st">Tabla de <span class="p">Interfaces</span> y su Relación</div></div>
+  <div class="sc">
+    <table class="tb" style="font-size:.72rem;">
+      <thead><tr><th>Interfaz</th><th>Tipo .addin</th><th>Recibe</th><th>Cuándo</th><th>Modifica modelo</th><th>Crea UI</th></tr></thead>
+      <tbody>
+        <tr><td><strong style="color:var(--purple)">IExternalCommand</strong></td><td>Command</td><td>UIApplication</td><td>Bajo demanda</td><td>Sí (Transaction)</td><td>Sí (modal)</td></tr>
+        <tr><td><strong style="color:var(--gold)">IExternalApplication</strong></td><td>Application</td><td>UIControlledApp</td><td>Arranque/cierre</td><td>No directamente</td><td>Sí (ribbon)</td></tr>
+        <tr><td><strong style="color:var(--orange)">IExternalDBApplication</strong></td><td>DBApplication</td><td>ControlledApp</td><td>Arranque/cierre</td><td>No directamente</td><td>No</td></tr>
+        <tr><td><strong style="color:var(--accent)">IExternalEventHandler</strong></td><td>—</td><td>UIApplication</td><td>Raise()</td><td>Sí (Transaction)</td><td>—</td></tr>
+        <tr><td><strong style="color:var(--green)">IUpdater</strong></td><td>—</td><td>UpdaterData</td><td>Auto (cambios)</td><td>Sí (ya hay tx)</td><td>No</td></tr>
+        <tr><td><strong style="color:var(--pink)">ISelectionFilter</strong></td><td>—</td><td>Element</td><td>PickObject()</td><td>No</td><td>No</td></tr>
+        <tr><td><strong style="color:var(--accent)">ICommandAvailability</strong></td><td>—</td><td>UIApplication</td><td>Frecuente</td><td>No</td><td>No</td></tr>
+        <tr><td><strong style="color:var(--red)">IFailuresPreprocessor</strong></td><td>—</td><td>FailuresAccessor</td><td>En Commit()</td><td>No</td><td>No</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ===== SLIDE 26: CIERRE ===== -->
+<div class="slide" id="s-26">
+  <div class="xh tl">+</div><div class="xh tr">+</div><div class="xh bl">+</div><div class="xh br">+</div>
+  <div class="portada sc">
+    <div class="pt" style="font-size:clamp(1.6rem,3.2vw,2.6rem);">Puntos Clave</div>
+    <div class="pl"></div>
+    <div style="max-width:780px;margin:0 auto;text-align:left;">
+      <div class="card" style="margin-bottom:8px;">
+        <div class="cb" style="font-size:.88rem;line-height:1.9;">
+          <strong style="color:var(--purple)">1.</strong> C# es el lenguaje nativo — acceso completo sin abstracciones<br>
+          <strong style="color:var(--accent)">2.</strong> .NET Framework 4.8 (≤2024) → .NET 8 (≥2025) — recompilar para migrar<br>
+          <strong style="color:var(--gold)">3.</strong> <code>IExternalCommand</code> para comandos, <code>IExternalApplication</code> para ribbon<br>
+          <strong style="color:var(--green)">4.</strong> <code>IExternalEventHandler</code> es el puente entre hilos WPF ↔ Revit<br>
+          <strong style="color:var(--orange)">5.</strong> Transacciones: <code>using(Transaction)</code> — siempre con <code>using</code><br>
+          <strong style="color:var(--red)">6.</strong> Lectura fuera, escritura dentro de Transaction<br>
+          <strong style="color:var(--pink)">7.</strong> WPF + MVVM es el estándar actual para interfaces de addins<br>
+          <strong style="color:var(--accent)">8.</strong> LINQ potencia las consultas — pero filtros de Revit primero
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap;">
+      <span class="tag pr">RevitAPI.dll</span><span class="tag cy">RevitAPIUI.dll</span><span class="tag gd">IExternalCommand</span><span class="tag gn">IExternalApplication</span><span class="tag og">WPF</span><span class="tag rd">Transaction</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- end slider -->
+
+<button class="nav-arrow nav-prev" id="prevBtn">‹</button>
+<button class="nav-arrow nav-next" id="nextBtn">›</button>
+<button class="fs-btn" id="fsBtn" title="Pantalla completa (F)">⛶</button>
+<div class="dots" id="dots"></div>
+<div class="page-number" id="pageNumber"></div>
+
+<script>
+const slider=document.getElementById('slider'),slides=document.querySelectorAll('.slide'),dots=document.getElementById('dots'),progressBar=document.getElementById('progressBar'),pageNumber=document.getElementById('pageNumber');let current=0;const total=slides.length;
+slides.forEach((_,i)=>{const d=document.createElement('div');d.className='dot'+(i===0?' active':'');d.onclick=()=>goTo(i);dots.appendChild(d);});
+function goTo(n){current=Math.max(0,Math.min(n,total-1));slider.style.transform=`translateX(-${current*100}vw)`;document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===current));progressBar.style.width=`${((current+1)/total)*100}%`;pageNumber.textContent=`${current+1} / ${total}`;slides.forEach((s,i)=>s.classList.toggle('active',i===current));}
+document.getElementById('prevBtn').onclick=()=>goTo(current-1);
+document.getElementById('nextBtn').onclick=()=>goTo(current+1);
+document.getElementById('fsBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen();};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();goTo(current+1);}if(e.key==='ArrowLeft'){e.preventDefault();goTo(current-1);}if(e.key==='f'||e.key==='F'){if(!document.fullscreenElement)document.documentElement.requestFullscreen();else document.exitFullscreen();}});
+let tx=0,ty=0;slider.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});slider.addEventListener('touchend',e=>{const dx=tx-e.changedTouches[0].clientX,dy=ty-e.changedTouches[0].clientY;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)goTo(current+(dx>0?1:-1));},{passive:true});
+goTo(0);
+</script>
+</body>
+</html>
